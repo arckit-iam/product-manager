@@ -66,6 +66,15 @@ Toutes les routes exigent un jeton `Authorization: Bearer <jwt>` émis par [arc-
 | `POST` | `/accounts/correlate` | `ARC_PUBLISHER` ou `ARC_ADMIN` | Rejoue les regex sur les comptes non corrélés |
 | `DELETE` | `/accounts/{identifier}` | `ARC_PUBLISHER` ou `ARC_ADMIN` | Supprime le compte (ordre DELETE, planifié au lendemain de `endDate` si elle est définie ; un ordre en attente est annulé) |
 
+### Responsable de produits (`ARC_OWNER`)
+
+Un jeton `ARC_OWNER` porte la liste de ses produits dans le claim `products` (groupes `arc-owner-<produit>` côté arc-auth). Il remplace le rôle requis ci-dessus pour les routes qui visent **un produit** (produit, profils, comptes rattachés), à condition que ce produit figure dans son périmètre (comparaison insensible à la casse) :
+
+- produit hors périmètre en lecture : `404` ; produit visible mais non modifiable (cumul avec `ARC_READER`) : `403` ;
+- création et suppression de produit, `POST /accounts/correlate` : réservées à `ARC_PUBLISHER` / `ARC_ADMIN` (`403`) ;
+- création d'un compte : produit explicite obligatoire, dans le périmètre ; comptes non corrélés invisibles ;
+- `GET /products` et `GET /accounts` ne renvoient que les éléments du périmètre.
+
 Tout autre chemin est refusé.
 
 ## Comptes non utilisateurs

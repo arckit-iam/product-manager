@@ -19,8 +19,10 @@ import org.springframework.security.web.SecurityFilterChain;
  * {@code roles}. L'API est sans état : pas de session, donc pas de protection CSRF.
  *
  * <ul>
- *   <li>{@code GET /products/**}, {@code /accounts/**} et {@code /account-types} : {@code ARC_READER}, {@code ARC_PUBLISHER} ou {@code ARC_ADMIN}</li>
- *   <li>{@code POST}, {@code PUT} et {@code DELETE} sur ces chemins : {@code ARC_PUBLISHER} ou {@code ARC_ADMIN}</li>
+ *   <li>{@code GET /products/**}, {@code /accounts/**} et {@code /account-types} : {@code ARC_READER}, {@code ARC_PUBLISHER}, {@code ARC_ADMIN} ou {@code ARC_OWNER}</li>
+ *   <li>{@code POST}, {@code PUT} et {@code DELETE} sur ces chemins : {@code ARC_PUBLISHER}, {@code ARC_ADMIN} ou {@code ARC_OWNER}</li>
+ *   <li>{@code ARC_OWNER} est limité aux produits de sa claim {@code products} (voir {@link CallerPerimeter}),
+ *       sans création ni suppression de produit</li>
  *   <li>{@code /actuator/health} : public (sondes)</li>
  *   <li>tout le reste (dont les dépôts exposés par Spring Data REST) : refusé</li>
  * </ul>
@@ -32,6 +34,7 @@ public class SecurityConfig {
     private static final String ADMIN = "ARC_ADMIN";
     private static final String PUBLISHER = "ARC_PUBLISHER";
     private static final String READER = "ARC_READER";
+    private static final String OWNER = "ARC_OWNER";
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -42,13 +45,13 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/products", "/products/**", "/accounts", "/accounts/**",
                                 "/account-types")
-                                .hasAnyRole(READER, PUBLISHER, ADMIN)
+                                .hasAnyRole(READER, PUBLISHER, ADMIN, OWNER)
                         .requestMatchers(HttpMethod.POST, "/products", "/products/**", "/accounts", "/accounts/**")
-                                .hasAnyRole(PUBLISHER, ADMIN)
+                                .hasAnyRole(PUBLISHER, ADMIN, OWNER)
                         .requestMatchers(HttpMethod.PUT, "/products", "/products/**", "/accounts/**")
-                                .hasAnyRole(PUBLISHER, ADMIN)
+                                .hasAnyRole(PUBLISHER, ADMIN, OWNER)
                         .requestMatchers(HttpMethod.DELETE, "/products", "/products/**", "/accounts/**")
-                                .hasAnyRole(PUBLISHER, ADMIN)
+                                .hasAnyRole(PUBLISHER, ADMIN, OWNER)
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(jwtAuthenticationConverter())))
                 .httpBasic(AbstractHttpConfigurer::disable)

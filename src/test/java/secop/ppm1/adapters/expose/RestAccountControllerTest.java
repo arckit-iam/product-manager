@@ -4,7 +4,10 @@
 package secop.ppm1.adapters.expose;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -19,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -57,13 +61,24 @@ class RestAccountControllerTest {
             return token -> switch (token) {
                 case "publisher" -> jwt(List.of("ARC_PUBLISHER"));
                 case "reader" -> jwt(List.of("ARC_READER"));
+                case "owner" -> jwt(List.of("ARC_OWNER"), List.of("Compta"));
+                case "readerowner" -> jwt(List.of("ARC_READER", "ARC_OWNER"), List.of("compta"));
+                case "ownerwithoutproduct" -> jwt(List.of("ARC_OWNER"), List.of());
                 default -> throw new BadJwtException("jeton invalide");
             };
         }
 
         private static Jwt jwt(List<String> roles) {
-            return Jwt.withTokenValue("t").header("alg", "RS256").subject("alice").claim("roles", roles)
-                    .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(300)).build();
+            return jwt(roles, null);
+        }
+
+        private static Jwt jwt(List<String> roles, List<String> products) {
+            Jwt.Builder builder = Jwt.withTokenValue("t").header("alg", "RS256").subject("alice")
+                    .claim("roles", roles);
+            if (products != null) {
+                builder.claim("products", products);
+            }
+            return builder.issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(300)).build();
         }
     }
 
@@ -73,18 +88,110 @@ class RestAccountControllerTest {
     @MockBean
     private AccountManager manager;
 
+    @BeforeEach
+    void accountsExist() {
+        when(manager.getAccount(anyString())).thenReturn(account());
+    }
+
     private static String bearer(String token) {
         return "Bearer " + token;
     }
 
     private Account account() {
+        return account("compta");
+    }
+
+    private Account account(String product) {
         Account account = new Account();
         account.setIdentifier("svc-compta-batch");
         account.setType("service-account");
-        account.setProduct("compta");
+        account.setProduct(product);
         account.setSource(AccountSource.API);
         account.setMetadata(Map.of("owner", "alice"));
         return account;
+    }
+
+    @Test
+    void ownerOnlySeesAndWritesAccountsOfItsProducts() throws Exception {
+        when(manager.getAccounts(null, null, false))
+                .thenReturn(List.of(account("compta"), account("paie"), account(null)));
+        when(manager.getAccount("foreign")).thenReturn(account("paie"));
+        when(manager.getAccount("free")).thenReturn(account(null));
+        when(manager.updateMetadata(eq("a"), any())).thenReturn(account());
+
+        mvc.perform(get("/accounts").header("Authorization", bearer("owner")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].product").value("compta"));
+        mvc.perform(get("/accounts/a").header("Authorization", bearer("owner"))).andExpect(status().isOk());
+        mvc.perform(get("/accounts/foreign").header("Authorization", bearer("owner")))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/accounts/free").header("Authorization", bearer("owner")))
+                .andExpect(status().isNotFound());
+        mvc.perform(put("/accounts/a/metadata").header("Authorization", bearer("owner"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk());
+        mvc.perform(delete("/accounts/foreign").header("Authorization", bearer("owner")))
+                .andExpect(status().isNotFound());
+        verify(manager, never()).deleteAccount("foreign");
+    }
+
+    @Test
+    void ownerListsProductAccountsOnlyInsideItsPerimeter() throws Exception {
+        when(manager.getAccounts("compta", null, false)).thenReturn(List.of(account()));
+
+        mvc.perform(get("/products/compta/accounts").header("Authorization", bearer("owner")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/products/paie/accounts").header("Authorization", bearer("owner")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void ownerCreatesOnlyInsideItsPerimeter() throws Exception {
+        when(manager.createAccount(any(), any(), any(), any(), any(), any())).thenReturn(account());
+        String body = "{\"identifier\":\"svc-compta-batch\",\"product\":\"%s\"}";
+
+        mvc.perform(post("/accounts").header("Authorization", bearer("owner"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body.formatted("compta")))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/accounts").header("Authorization", bearer("owner"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body.formatted("paie")))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/accounts").header("Authorization", bearer("owner"))
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isForbidden());
+        verify(manager, times(1)).createAccount(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void ownerCannotCorrelateEverythingNorMoveAnAccountOutOfItsPerimeter() throws Exception {
+        mvc.perform(post("/accounts/correlate").header("Authorization", bearer("owner")))
+                .andExpect(status().isForbidden());
+        mvc.perform(put("/accounts/a/product").header("Authorization", bearer("owner"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"product\":\"paie\"}"))
+                .andExpect(status().isNotFound());
+        verify(manager, never()).correlateAll();
+        verify(manager, never()).correlate(any(), any());
+    }
+
+    @Test
+    void readerWhoOwnsAProductWritesOnlyThere() throws Exception {
+        when(manager.getAccount("foreign")).thenReturn(account("paie"));
+
+        mvc.perform(get("/accounts/foreign").header("Authorization", bearer("readerowner")))
+                .andExpect(status().isOk());
+        mvc.perform(delete("/accounts/foreign").header("Authorization", bearer("readerowner")))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/accounts/a").header("Authorization", bearer("readerowner")))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void ownerWithoutProductSeesNothing() throws Exception {
+        when(manager.getAccounts(null, null, false)).thenReturn(List.of(account()));
+
+        mvc.perform(get("/accounts").header("Authorization", bearer("ownerwithoutproduct")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test

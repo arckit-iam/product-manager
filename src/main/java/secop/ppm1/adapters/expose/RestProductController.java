@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import secop.ppm1.domain.model.Product;
 import secop.ppm1.domain.service.ProfileApplicaManager;
 
 @RestController
@@ -40,11 +41,13 @@ public class RestProductController {
 
     @GetMapping
     public ResponseEntity<List<ProductDto>> getAllProducts() {
-        return ResponseEntity.ok(productDtoMapper.toDtoList(productService.getAllProducts()));
+        return ResponseEntity.ok(productDtoMapper.toDtoList(
+                CallerPerimeter.current().filterReadable(productService.getAllProducts(), Product::getName)));
     }
 
     @GetMapping("/{productName}")
     public ResponseEntity<ProductDto> getProductById(@PathVariable String productName) {
+            CallerPerimeter.current().requireRead(productName);
             return ResponseEntity.ok(productDtoMapper.toDto(productService.getProduct(productName)));
           
        
@@ -52,6 +55,7 @@ public class RestProductController {
 // Does not respect Rest principles. To refactor
     @PostMapping
     public ResponseEntity<ProductDto> createProduct(@RequestBody ProductDto product) {
+            CallerPerimeter.current().requireWriteAll();
     
             ProductDto createdProduct =  productDtoMapper.toDto(productService.createProduct(productDtoMapper.toDomain(product)));
             URI location = ServletUriComponentsBuilder
@@ -75,6 +79,7 @@ public class RestProductController {
 
     @PostMapping("/{productName}/profiles")
     public ProductDto addProfileToProduct(@PathVariable String productName, @RequestBody ProfileDto profile) {
+        CallerPerimeter.current().requireWrite(productName);
         return productDtoMapper.toDto(productService.addProfileToProduct(productName, profileDtoMapper.toDomain(profile)));
     }
 
@@ -82,6 +87,7 @@ public class RestProductController {
     @PutMapping("/{productName}/profiles/{profileName}/dates")
     public ProductDto updateProfileDates(@PathVariable String productName, @PathVariable String profileName,
             @RequestBody DatesRequest dates) {
+        CallerPerimeter.current().requireWrite(productName);
         return productDtoMapper.toDto(
                 productService.updateProfileDates(productName, profileName, dates.startDate(), dates.endDate()));
     }
@@ -89,21 +95,25 @@ public class RestProductController {
     /** Annule ce qui est encore à venir pour le profil : sa création différée ou sa suppression planifiée. */
     @PostMapping("/{productName}/profiles/{profileName}/cancel-pending")
     public ProductDto cancelProfilePending(@PathVariable String productName, @PathVariable String profileName) {
+        CallerPerimeter.current().requireWrite(productName);
         return productDtoMapper.toDto(productService.cancelProfilePending(productName, profileName));
     }
 
     @DeleteMapping("/{productName}/profiles/{profileName}")
     public ProductDto deleteProfile(@PathVariable String productName, @PathVariable String profileName) {
+        CallerPerimeter.current().requireWrite(productName);
         return productDtoMapper.toDto(productService.deleteProfileToProduct(productName, profileName));
     }
 
     @PutMapping("/{productName}")
     public ProductDto updateProduct(@PathVariable String productName, @RequestBody ProductDto product) {
+        CallerPerimeter.current().requireWrite(productName);
         return productDtoMapper.toDto(productService.updateProduct(productName,productDtoMapper.toDomain(product)));
     }
 
     @DeleteMapping("/{productName}")
     public void deleteProduct(@PathVariable String productName) {
+        CallerPerimeter.current().requireWriteAll();
         productService.deleteProduct(productName);
     }
 }
