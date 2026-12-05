@@ -120,18 +120,18 @@ public class BusinessExceptionHandlerTest {
         // Test que chaque handler retourne le bon code de statut HTTP
         ResponseEntity<String> conflictResponse = businessExceptionHandler.handleUniqueConstraintViolation(
             new UniqueProductNameConstraintViolationException("test"));
-        assertEquals(409, conflictResponse.getStatusCodeValue()); // CONFLICT
+        assertEquals(409, conflictResponse.getStatusCode().value()); // CONFLICT
 
         ResponseEntity<String> notFoundResponse = businessExceptionHandler.handleResourceNotFoundException(
             new NotFoundException("test"));
-        assertEquals(404, notFoundResponse.getStatusCodeValue()); // NOT_FOUND
+        assertEquals(404, notFoundResponse.getStatusCode().value()); // NOT_FOUND
 
         ResponseEntity<String> serverErrorResponse = businessExceptionHandler.handleUnidentiedException(
             new UnidentifiedException("test"));
-        assertEquals(500, serverErrorResponse.getStatusCodeValue()); // INTERNAL_SERVER_ERROR
+        assertEquals(500, serverErrorResponse.getStatusCode().value()); // INTERNAL_SERVER_ERROR
 
         ResponseEntity<String> badRequestResponse = businessExceptionHandler.handleExistProductNameConstraintViolation(
             new ExistProductNameConstraintViolationException("test"));
-        assertEquals(400, badRequestResponse.getStatusCodeValue()); // BAD_REQUEST
+        assertEquals(400, badRequestResponse.getStatusCode().value()); // BAD_REQUEST
     }
 }

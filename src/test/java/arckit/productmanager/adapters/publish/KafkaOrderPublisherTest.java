@@ -20,12 +20,12 @@ import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import arckit.productmanager.domain.model.Account;
 import arckit.productmanager.domain.model.Profile;
@@ -35,7 +35,7 @@ class KafkaOrderPublisherTest {
 
     private static final OffsetDateTime AT = OffsetDateTime.parse("2026-07-01T00:00:00Z");
 
-    private final ObjectMapper mapper = Jackson2ObjectMapperBuilder.json().build();
+    private final ObjectMapper mapper = JsonMapper.builder().build();
 
     private KafkaTemplate<String, String> kafka;
     private KafkaOrderPublisher publisher;
@@ -71,17 +71,17 @@ class KafkaOrderPublisherTest {
         ArgumentCaptor<String> json = ArgumentCaptor.forClass(String.class);
         verify(kafka).send(eq("arc.orders"), eq(order.id().toString()), json.capture());
         JsonNode message = mapper.readTree(json.getValue());
-        assertEquals("SUBMIT", message.get("operation").asText());
-        assertEquals(order.id().toString(), message.get("id").asText());
-        assertEquals("CREATE", message.get("action").asText());
-        assertEquals("ENTITLEMENT", message.get("targetType").asText());
-        assertEquals("Compta", message.get("identityId").asText());
-        assertEquals("GRP-FIN", message.get("entitlementId").asText());
-        assertEquals("Finance", message.get("entitlementName").asText());
-        assertEquals("TIER1", message.get("scope").asText());
-        assertEquals("ad://DC01", message.get("targetSystem").asText());
-        assertEquals("product-manager", message.get("source").asText());
-        assertEquals("2026-07-01T00:00:00Z", message.get("executeAt").asText());
+        assertEquals("SUBMIT", message.get("operation").asString());
+        assertEquals(order.id().toString(), message.get("id").asString());
+        assertEquals("CREATE", message.get("action").asString());
+        assertEquals("ENTITLEMENT", message.get("targetType").asString());
+        assertEquals("Compta", message.get("identityId").asString());
+        assertEquals("GRP-FIN", message.get("entitlementId").asString());
+        assertEquals("Finance", message.get("entitlementName").asString());
+        assertEquals("TIER1", message.get("scope").asString());
+        assertEquals("ad://DC01", message.get("targetSystem").asString());
+        assertEquals("product-manager", message.get("source").asString());
+        assertEquals("2026-07-01T00:00:00Z", message.get("executeAt").asString());
     }
 
     @Test
@@ -142,8 +142,8 @@ class KafkaOrderPublisherTest {
         ArgumentCaptor<String> json = ArgumentCaptor.forClass(String.class);
         verify(kafka).send(eq("arc.orders"), eq(id.toString()), json.capture());
         JsonNode message = mapper.readTree(json.getValue());
-        assertEquals("CANCEL", message.get("operation").asText());
-        assertEquals(id.toString(), message.get("id").asText());
+        assertEquals("CANCEL", message.get("operation").asString());
+        assertEquals(id.toString(), message.get("id").asString());
         assertEquals(2, message.size());
     }
 
