@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 package arckit.productmanager.adapters.provide;
+import org.hibernate.annotations.TenantId;
+import jakarta.persistence.Column;
 import java.util.List;
 
 import jakarta.persistence.CascadeType;
@@ -21,6 +23,10 @@ public class RessourceTypeEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @TenantId
+    @Column(name = "company", nullable = false, updatable = false)
+    private String company;
 
     private String name;
 

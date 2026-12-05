@@ -3,6 +3,7 @@
 
 package arckit.productmanager.adapters.expose;
 
+import arckit.productmanager.adapters.tenancy.RequiresFeature;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +38,7 @@ import arckit.productmanager.domain.service.QuotaManager;
  * API des quotas par produit. La lecture et les demandes d'augmentation suivent le périmètre de l'appelant ;
  * fixer, supprimer un quota ou une valeur par défaut, et décider d'une demande sont réservés aux administrateurs.
  */
+@RequiresFeature("products")
 @RestController
 public class RestQuotaController {
 

@@ -3,6 +3,7 @@
 
 package arckit.productmanager.adapters.expose;
 
+import arckit.productmanager.adapters.tenancy.RequiresFeature;
 import java.util.List;
 import java.util.Map;
 
@@ -24,6 +25,7 @@ import arckit.productmanager.domain.model.Account;
 import arckit.productmanager.domain.service.AccountManager;
 
 /** API des comptes non utilisateurs et des types de compte configurés. */
+@RequiresFeature("accounts.service")
 @RestController
 public class RestAccountController {
 

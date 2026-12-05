@@ -4,6 +4,8 @@
 package arckit.productmanager.adapters.provide;
 
 
+import org.hibernate.annotations.TenantId;
+import jakarta.persistence.Column;
 import java.util.List;
 
 import jakarta.persistence.CascadeType;
@@ -19,12 +21,16 @@ import lombok.Data;
 
 @Entity
 @Data
-@Table(name = "product", uniqueConstraints = @UniqueConstraint(columnNames = {"name"}) )
+@Table(name = "product", uniqueConstraints = @UniqueConstraint(columnNames = {"company", "name"}) )
 
 public class ProductEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @TenantId
+    @Column(name = "company", nullable = false, updatable = false)
+    private String company;
 
     private String name;
 

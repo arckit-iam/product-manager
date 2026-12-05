@@ -3,6 +3,8 @@
 
 package arckit.productmanager.adapters.provide;
 
+import org.hibernate.annotations.TenantId;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -19,6 +21,10 @@ public class PermissionEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @TenantId
+    @Column(name = "company", nullable = false, updatable = false)
+    private String company;
 
     @ManyToOne
     @JoinColumn(name = "profile_id", nullable = false)

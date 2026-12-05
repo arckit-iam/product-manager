@@ -5,6 +5,7 @@ package arckit.productmanager.adapters.expose;
 
 
 
+import arckit.productmanager.adapters.tenancy.RequiresFeature;
 import java.net.URI;
 import java.util.List;
 
@@ -23,6 +24,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import arckit.productmanager.domain.model.Product;
 import arckit.productmanager.domain.service.ProfileApplicaManager;
 
+@RequiresFeature("products")
 @RestController
 @RequestMapping("/products")
 public class RestProductController {
