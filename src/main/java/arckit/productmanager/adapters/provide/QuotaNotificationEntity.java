@@ -1,0 +1,32 @@
+// SPDX-FileCopyrightText: 2026 Dédale Solutions
+// SPDX-License-Identifier: EUPL-1.2
+
+package arckit.productmanager.adapters.provide;
+
+import java.time.OffsetDateTime;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.Data;
+
+@Entity
+@Data
+@Table(name = "quota_notification")
+public class QuotaNotificationEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private Long productId;
+    private String eventType;
+    private String kind;
+    private String accountType;
+    private String directory;
+    private Integer maxCount;
+    private OffsetDateTime createdAt;
+    private OffsetDateTime readAt;
+}

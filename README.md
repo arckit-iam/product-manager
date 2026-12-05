@@ -21,7 +21,7 @@ Client ──► POST /products/{productName}/profiles ──► product-manager
 ## Architecture hexagonale
 
 ```text
-secop.ppm1/
+arckit.productmanager/
   domain/
     model/      Product, Profile, Ressource, Permission, Account, AccountType, MetadataField...
     port/       ProductProvider, ProfileProvider, RessourceProvider, OrderPublisher,
