@@ -11,6 +11,7 @@ import java.util.UUID;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import arckit.productmanager.adapters.tenancy.CompanyContext;
 import arckit.productmanager.domain.model.Account;
 import arckit.productmanager.domain.model.Profile;
 import arckit.productmanager.domain.model.ProvisioningOrder;
@@ -50,6 +51,9 @@ public class OrderRequestDto {
         dto.correlationId = order.correlationId();
         if (order.target() == ProvisioningOrder.Target.IDENTITY) {
             dto.fillAccount(order.account());
+            if (order.action() == ProvisioningOrder.Action.CREATE) {
+                dto.fillCredentialRouting(order.account());
+            }
         } else if (order.target() == ProvisioningOrder.Target.ASSIGNMENT) {
             dto.identityId = order.account().getIdentifier();
             dto.identityName = order.account().getIdentifier();
@@ -74,6 +78,17 @@ public class OrderRequestDto {
             account.getMetadata().forEach((key, value) -> values.put("metadata." + key, String.valueOf(value)));
         }
         attributes = values;
+    }
+
+    /**
+     * Entreprise et produit du compte applicatif créé : l'agent y range le mot de passe dans le coffre
+     * ({@code arc/<entreprise>/<produit>/<compte>}). Aucun secret ne transite par l'ordre.
+     */
+    private void fillCredentialRouting(Account account) {
+        attributes.put("arc.tenant", CompanyContext.current());
+        if (account.getProduct() != null) {
+            attributes.put("arc.product", account.getProduct());
+        }
     }
 
     private void fillProfile(String productName, Profile profile) {
