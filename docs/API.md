@@ -156,6 +156,25 @@ Crée un profil pour un produit. **Déclenche la création d'un groupe AD via ar
 
 ---
 
+#### POST /products/{productName}/profiles/adopt
+Rattache à un produit un groupe **qui existe déjà** dans l'annuaire (créé hors ARC). **Aucun ordre de création n'est émis.** Le profil est marqué `"adopted": true`, consomme le quota de groupes du produit et n'a pas de dates. Supprimer le profil le détache du produit sans supprimer le groupe. Réservé à `ARC_PUBLISHER` et `ARC_ADMIN` (un `ARC_OWNER` reçoit 403). Idempotent : adopter deux fois le même groupe renvoie le produit sans erreur ; `409` si un profil géré par ARC porte déjà ce nom.
+
+**Body**
+```json
+{
+  "name": "shadow-admins",
+  "description": "Groupe repris dans ARC",
+  "scope": "TIER1",
+  "directory": "ldap://LDAP01"
+}
+```
+
+`directory` désigne l'annuaire qui contient le groupe (défaut : l'annuaire principal).
+
+**Réponse 200** — produit avec la liste de profils mise à jour (le profil adopté porte `"adopted": true`).
+
+---
+
 ### Types de compte
 
 #### GET /account-types

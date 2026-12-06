@@ -14,6 +14,8 @@ public class ProfileDto {
     String description;
     String scope;
     String directory;
+    /** Lecture seule : groupe existant rattaché au produit (non créé par ARC). */
+    boolean adopted;
     LocalDate startDate;
     LocalDate endDate;
     UUID orderId;

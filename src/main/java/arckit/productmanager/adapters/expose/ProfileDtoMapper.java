@@ -15,6 +15,7 @@ public interface ProfileDtoMapper {
     ProfileDto toDto(Profile domain);
     @Mapping(target = "orderId", ignore = true)
     @Mapping(target = "endOrderId", ignore = true)
+    @Mapping(target = "adopted", ignore = true)
     Profile toDomain(ProfileDto dto);
     // Mapper une liste de ProfileDto vers une liste de Profile
     List<Profile> toDomainList(List<ProfileDto> dtos);

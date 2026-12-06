@@ -313,6 +313,95 @@ public class HexaProductServiceTest {
     }
 
     @Test
+    public void testAdoptProfileRecordsTheGroupWithoutAnyOrder() {
+        when(productProvider.existeByName("Test Product")).thenReturn(true);
+        when(productProvider.findByProductName("Test Product")).thenReturn(testProduct);
+        testProfile.setStartDate(LocalDate.of(2026, 9, 1));
+        testProfile.setEndDate(LocalDate.of(2026, 12, 31));
+
+        hexaProductService.adoptProfile("Test Product", testProfile);
+
+        ArgumentCaptor<Profile> saved = ArgumentCaptor.forClass(Profile.class);
+        verify(profileProvider).save(saved.capture(), eq("Test Product"));
+        assertTrue(saved.getValue().isAdopted());
+        assertEquals("ldap://LDAP01", saved.getValue().getDirectory());
+        assertNull(saved.getValue().getStartDate());
+        assertNull(saved.getValue().getEndDate());
+        verify(orderPublisher, never()).submit(any());
+        verify(quotas).checkGroupQuota("Test Product", "ldap://LDAP01");
+        verify(quotas).noteGroupCreated("Test Product", "ldap://LDAP01");
+    }
+
+    @Test
+    public void testAdoptProfileIsIdempotentWhenAlreadyAdopted() {
+        when(productProvider.existeByName("Test Product")).thenReturn(true);
+        when(productProvider.findByProductName("Test Product")).thenReturn(testProduct);
+        testProfile.setAdopted(true);
+        when(profileProvider.getProfileByNameAndProduct("Test Profile", "Test Product")).thenReturn(testProfile);
+
+        Product result = hexaProductService.adoptProfile("Test Product", testProfile);
+
+        assertEquals("Test Product", result.getName());
+        verify(profileProvider, never()).save(any(Profile.class), anyString());
+        verify(quotas, never()).checkGroupQuota(anyString(), anyString());
+    }
+
+    @Test
+    public void testAdoptProfileIsRefusedWhenAManagedProfileHasTheSameName() {
+        when(productProvider.existeByName("Test Product")).thenReturn(true);
+        when(profileProvider.getProfileByNameAndProduct("Test Profile", "Test Product")).thenReturn(testProfile);
+
+        assertThrows(AccountConflictException.class, () -> hexaProductService.adoptProfile("Test Product", testProfile));
+        verify(profileProvider, never()).save(any(Profile.class), anyString());
+    }
+
+    @Test
+    public void testAdoptProfileRequiresAnExistingProductAndAName() {
+        when(productProvider.existeByName("Ghost")).thenReturn(false);
+        assertThrows(NotFoundException.class, () -> hexaProductService.adoptProfile("Ghost", testProfile));
+
+        when(productProvider.existeByName("Test Product")).thenReturn(true);
+        testProfile.setName(" ");
+        assertThrows(InvalidAccountException.class, () -> hexaProductService.adoptProfile("Test Product", testProfile));
+        verify(profileProvider, never()).save(any(Profile.class), anyString());
+    }
+
+    @Test
+    public void testAdoptProfileIsRefusedWhenTheGroupQuotaIsReached() {
+        when(productProvider.existeByName("Test Product")).thenReturn(true);
+        doThrow(new arckit.productmanager.domain.exception.QuotaExceededException("full"))
+                .when(quotas).checkGroupQuota("Test Product", "ldap://LDAP01");
+
+        assertThrows(arckit.productmanager.domain.exception.QuotaExceededException.class,
+                () -> hexaProductService.adoptProfile("Test Product", testProfile));
+        verify(profileProvider, never()).save(any(Profile.class), anyString());
+    }
+
+    @Test
+    public void testDeletingAnAdoptedProfileDetachesItWithoutDeletingTheGroup() {
+        when(productProvider.existeByName("Test Product")).thenReturn(true);
+        testProfile.setAdopted(true);
+        when(profileProvider.getProfileByNameAndProduct("Test Profile", "Test Product")).thenReturn(testProfile);
+        when(productProvider.findByProductName("Test Product")).thenReturn(testProduct);
+
+        hexaProductService.deleteProfileToProduct("Test Product", "Test Profile");
+
+        verify(profileProvider).deleteProfile("Test Product", "Test Profile");
+        verify(orderPublisher, never()).submit(any());
+    }
+
+    @Test
+    public void testAnAdoptedProfileHasNoValidityPeriod() {
+        when(productProvider.existeByName("Test Product")).thenReturn(true);
+        testProfile.setAdopted(true);
+        when(profileProvider.getProfileByNameAndProduct("Test Profile", "Test Product")).thenReturn(testProfile);
+
+        assertThrows(InvalidAccountException.class, () -> hexaProductService.updateProfileDates("Test Product",
+                "Test Profile", null, LocalDate.of(2026, 12, 31)));
+        verify(orderPublisher, never()).submit(any());
+    }
+
+    @Test
     public void testAddProfileRejectsUnknownDirectory() {
         testProfile.setDirectory("ad://NOPE");
 

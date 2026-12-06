@@ -23,6 +23,13 @@ public interface ProfileApplicaManager {
     Product addResourceToProduct(String productName, Ressource resource);
     Product addProfileToProduct(String productName, Profile profile);
 
+    /**
+     * Rattache à un produit un groupe qui existe déjà dans l'annuaire : le profil est enregistré sans ordre de création.
+     * Idempotent si le groupe est déjà adopté par ce produit ; refusé si un profil de même nom existe déjà. Le quota de
+     * groupes du produit s'applique.
+     */
+    Product adoptProfile(String productName, Profile profile);
+
     /** Supprime un profil : annule ses ordres en attente et, s'il existe déjà, ordonne sa suppression. */
     Product deleteProfileToProduct(String productName, String profileName);
 

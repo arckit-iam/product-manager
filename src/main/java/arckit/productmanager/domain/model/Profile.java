@@ -24,4 +24,6 @@ public class Profile {
     UUID orderId;
     /** Ordre de suppression planifiée à la fin de validité. */
     UUID endOrderId;
+    /** {@code true} : groupe déjà présent dans l'annuaire, rattaché au produit sans ordre de création. */
+    boolean adopted;
 }

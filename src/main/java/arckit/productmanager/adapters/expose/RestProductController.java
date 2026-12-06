@@ -86,6 +86,16 @@ public class RestProductController {
     }
 
 
+    /**
+     * Rattache au produit un groupe déjà présent dans l'annuaire (nom, annuaire, périmètre) : aucun ordre n'est émis.
+     * Réservé aux rôles qui gèrent tout le catalogue : un responsable de produit ne peut pas s'approprier un groupe.
+     */
+    @PostMapping("/{productName}/profiles/adopt")
+    public ProductDto adoptProfile(@PathVariable String productName, @RequestBody ProfileDto profile) {
+        CallerPerimeter.current().requireWriteAll();
+        return productDtoMapper.toDto(productService.adoptProfile(productName, profileDtoMapper.toDomain(profile)));
+    }
+
     @PutMapping("/{productName}/profiles/{profileName}/dates")
     public ProductDto updateProfileDates(@PathVariable String productName, @PathVariable String profileName,
             @RequestBody DatesRequest dates) {

@@ -181,6 +181,30 @@ public class RestProductControllerTest {
     }
 
     @Test
+    void testAdoptProfile() throws Exception {
+        when(profileDtoMapper.toDomain(any(ProfileDto.class))).thenReturn(testProfile);
+        when(productService.adoptProfile(anyString(), any(Profile.class))).thenReturn(testProduct);
+        when(productDtoMapper.toDto(testProduct)).thenReturn(testProductDto);
+
+        mockMvc.perform(post("/products/{productName}/profiles/adopt", "Test Product")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(testProfileDto)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Test Product"));
+
+        verify(productService).adoptProfile("Test Product", testProfile);
+    }
+
+    @Test
+    @WithMockUser(roles = "ARC_OWNER")
+    void testAnOwnerCannotAdoptAProfile() throws Exception {
+        mockMvc.perform(post("/products/{productName}/profiles/adopt", "Test Product")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(testProfileDto)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void testUpdateProduct() throws Exception {
         // Given
         String productName = "Test Product";

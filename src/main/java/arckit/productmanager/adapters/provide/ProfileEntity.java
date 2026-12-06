@@ -32,6 +32,7 @@ public class ProfileEntity {
     private String description;
     private String scope;
     private String directory;
+    private boolean adopted;
 
     private java.time.LocalDate startDate;
     private java.time.LocalDate endDate;

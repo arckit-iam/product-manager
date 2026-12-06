@@ -135,8 +135,40 @@ public class HexaProductService implements ProfileApplicaManager {
     }
 
     @Override
+    public Product adoptProfile(String productName, Profile profile) {
+        if (!productProvider.existeByName(productName)) {
+            throw new NotFoundException("The product does not exist: " + productName);
+        }
+        if (profile.getName() == null || profile.getName().isBlank()) {
+            throw new InvalidAccountException("The profile name is required");
+        }
+        Profile existing = profileProvider.getProfileByNameAndProduct(profile.getName(), productName);
+        if (existing != null) {
+            if (existing.isAdopted()) {
+                return productWithProfiles(productName);
+            }
+            throw new AccountConflictException("The profile already exists: " + profile.getName());
+        }
+        profile.setDirectory(resolveDirectory(profile.getDirectory()));
+        quotas.checkGroupQuota(productName, profile.getDirectory());
+        profile.setAdopted(true);
+        profile.setStartDate(null);
+        profile.setEndDate(null);
+        profile.setOrderId(null);
+        profile.setEndOrderId(null);
+        profileProvider.save(profile, productName);
+        quotas.noteGroupCreated(productName, profile.getDirectory());
+        return productWithProfiles(productName);
+    }
+
+    @Override
     public Product deleteProfileToProduct(String productName, String profileName) {
         Profile profile = loadProfile(productName, profileName);
+        if (profile.isAdopted()) {
+            // Le groupe n'a pas été créé par ARC : on le détache du produit sans le supprimer de l'annuaire.
+            profileProvider.deleteProfile(productName, profileName);
+            return productWithProfiles(productName);
+        }
         cancel(profile.getEndOrderId());
         if (!schedule.hasStarted(profile.getStartDate())) {
             // Création encore à venir : rien n'existe dans l'annuaire, il suffit de l'annuler.
@@ -153,6 +185,9 @@ public class HexaProductService implements ProfileApplicaManager {
     public Product updateProfileDates(String productName, String profileName, LocalDate startDate,
             LocalDate endDate) {
         Profile profile = loadProfile(productName, profileName);
+        if (profile.isAdopted()) {
+            throw new InvalidAccountException("An adopted profile has no validity period: " + profileName);
+        }
         if (schedule.hasEnded(profile.getEndDate())) {
             throw new AccountConflictException("The profile has already expired: " + profileName);
         }
