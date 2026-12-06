@@ -50,6 +50,12 @@ public class OrderRequestDto {
         dto.correlationId = order.correlationId();
         if (order.target() == ProvisioningOrder.Target.IDENTITY) {
             dto.fillAccount(order.account());
+        } else if (order.target() == ProvisioningOrder.Target.ASSIGNMENT) {
+            dto.identityId = order.account().getIdentifier();
+            dto.identityName = order.account().getIdentifier();
+            dto.accountType = order.account().getType();
+            dto.entitlementId = order.profile().getName();
+            dto.entitlementName = order.profile().getName();
         } else {
             dto.fillProfile(order.productName(), order.profile());
         }

@@ -26,4 +26,6 @@ public class Profile {
     UUID endOrderId;
     /** {@code true} : groupe déjà présent dans l'annuaire, rattaché au produit sans ordre de création. */
     boolean adopted;
+    /** Criticité au sein du produit (C0 = la plus élevée) ; {@code null} : non classé. */
+    Criticality criticality;
 }

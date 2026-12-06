@@ -104,6 +104,15 @@ public class RestProductController {
                 productService.updateProfileDates(productName, profileName, dates.startDate(), dates.endDate()));
     }
 
+    /** Classe le profil par criticité dans son produit (C0 = la plus critique) ; une criticité absente retire le classement. */
+    @PutMapping("/{productName}/profiles/{profileName}/criticality")
+    public ProductDto updateProfileCriticality(@PathVariable String productName, @PathVariable String profileName,
+            @RequestBody CriticalityRequest request) {
+        CallerPerimeter.current().requireWrite(productName);
+        return productDtoMapper.toDto(
+                productService.updateProfileCriticality(productName, profileName, request.criticality()));
+    }
+
     /** Annule ce qui est encore à venir pour le profil : sa création différée ou sa suppression planifiée. */
     @PostMapping("/{productName}/profiles/{profileName}/cancel-pending")
     public ProductDto cancelProfilePending(@PathVariable String productName, @PathVariable String profileName) {

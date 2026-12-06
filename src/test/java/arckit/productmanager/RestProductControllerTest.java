@@ -352,6 +352,47 @@ public class RestProductControllerTest {
     }
 
     @Test
+    void testUpdateProfileCriticality() throws Exception {
+        when(productService.updateProfileCriticality("Test Product", "Test Profile",
+                arckit.productmanager.domain.model.Criticality.C1)).thenReturn(testProduct);
+        when(productDtoMapper.toDto(testProduct)).thenReturn(testProductDto);
+
+        mockMvc.perform(put("/products/{p}/profiles/{n}/criticality", "Test Product", "Test Profile")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"criticality\":\"C1\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Test Product"));
+    }
+
+    @Test
+    void testRemoveProfileCriticality() throws Exception {
+        when(productService.updateProfileCriticality("Test Product", "Test Profile", null)).thenReturn(testProduct);
+        when(productDtoMapper.toDto(testProduct)).thenReturn(testProductDto);
+
+        mockMvc.perform(put("/products/{p}/profiles/{n}/criticality", "Test Product", "Test Profile")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"criticality\":null}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void testAnUnknownCriticalityIsRefused() throws Exception {
+        mockMvc.perform(put("/products/{p}/profiles/{n}/criticality", "Test Product", "Test Profile")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"criticality\":\"C9\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(roles = "ARC_READER")
+    void testAReaderCannotClassifyAProfile() throws Exception {
+        mockMvc.perform(put("/products/{p}/profiles/{n}/criticality", "Test Product", "Test Profile")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"criticality\":\"C1\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void testCancelProfilePending() throws Exception {
         when(productService.cancelProfilePending("Test Product", "Test Profile")).thenReturn(testProduct);
         when(productDtoMapper.toDto(testProduct)).thenReturn(testProductDto);

@@ -5,7 +5,10 @@ package arckit.productmanager.adapters.provide;
 
 import org.hibernate.annotations.TenantId;
 import jakarta.persistence.Column;
+import arckit.productmanager.domain.model.Criticality;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -33,6 +36,9 @@ public class ProfileEntity {
     private String scope;
     private String directory;
     private boolean adopted;
+
+    @Enumerated(EnumType.STRING)
+    private Criticality criticality;
 
     private java.time.LocalDate startDate;
     private java.time.LocalDate endDate;

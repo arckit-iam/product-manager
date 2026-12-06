@@ -22,7 +22,7 @@ public record ProvisioningOrder(
         String correlationId) {
 
     public enum Target {
-        IDENTITY, ENTITLEMENT
+        IDENTITY, ENTITLEMENT, ASSIGNMENT
     }
 
     public enum Action {
@@ -31,7 +31,17 @@ public record ProvisioningOrder(
 
     /** Annuaire cible de l'ordre : celui du compte ou du profil, ou null (annuaire par defaut du publieur). */
     public String directory() {
+        if (target == Target.ASSIGNMENT && profile != null && profile.getDirectory() != null) {
+            return profile.getDirectory();
+        }
         return account != null ? account.getDirectory() : profile == null ? null : profile.getDirectory();
+    }
+
+    /** Affectation d'un profil du produit a un de ses comptes : ajout ({@code CREATE}) ou retrait ({@code DELETE}). */
+    public static ProvisioningOrder forAssignment(Action action, Account account, String productName, Profile profile,
+            OffsetDateTime executeAt, String correlationId) {
+        return new ProvisioningOrder(UUID.randomUUID(), Target.ASSIGNMENT, action, account, productName, profile,
+                executeAt, correlationId);
     }
 
     public static ProvisioningOrder forAccount(Action action, Account account, OffsetDateTime executeAt,

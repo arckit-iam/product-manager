@@ -27,6 +27,7 @@ import arckit.productmanager.domain.exception.ExistProductNameConstraintViolatio
 import arckit.productmanager.domain.exception.InvalidAccountException;
 import arckit.productmanager.domain.exception.NotFoundException;
 import arckit.productmanager.domain.exception.UniqueProductNameConstraintViolationException;
+import arckit.productmanager.domain.model.Criticality;
 import arckit.productmanager.domain.model.Product;
 import arckit.productmanager.domain.model.Profile;
 import arckit.productmanager.domain.model.ProvisioningOrder;
@@ -585,6 +586,47 @@ public class HexaProductServiceTest {
         testProfile.setEndDate(LocalDate.of(2026, 6, 10));
         assertThrows(AccountConflictException.class, () -> hexaProductService.updateProfileDates("Test Product",
                 "Test Profile", LocalDate.of(2026, 6, 1), null));
+    }
+
+    @Test
+    public void testClassifyAProfileByCriticalityIssuesNoOrder() {
+        stored(testProfile);
+
+        hexaProductService.updateProfileCriticality("Test Product", "Test Profile", Criticality.C0);
+
+        assertEquals(Criticality.C0, testProfile.getCriticality());
+        verify(profileProvider).save(testProfile, "Test Product");
+        verifyNoInteractions(orderPublisher);
+    }
+
+    @Test
+    public void testClassifyAnAdoptedProfileAndRemoveTheClassification() {
+        testProfile.setAdopted(true);
+        testProfile.setCriticality(Criticality.C2);
+        stored(testProfile);
+
+        hexaProductService.updateProfileCriticality("Test Product", "Test Profile", null);
+
+        assertNull(testProfile.getCriticality());
+        verify(profileProvider).save(testProfile, "Test Product");
+    }
+
+    @Test
+    public void testClassifyAnUnknownProfileOrProductIsRefused() {
+        stored(testProfile);
+        assertThrows(NotFoundException.class,
+                () -> hexaProductService.updateProfileCriticality("Test Product", "Ghost", Criticality.C1));
+        assertThrows(NotFoundException.class,
+                () -> hexaProductService.updateProfileCriticality("Ghost", "Test Profile", Criticality.C1));
+    }
+
+    @Test
+    public void testCriticalityIsAnOrderWhereC0IsTheMostCritical() {
+        assertTrue(Criticality.C0.isMoreCriticalThan(Criticality.C1));
+        assertTrue(Criticality.C1.isMoreCriticalThan(Criticality.C3));
+        assertFalse(Criticality.C3.isMoreCriticalThan(Criticality.C0));
+        assertFalse(Criticality.C2.isMoreCriticalThan(Criticality.C2));
+        assertFalse(Criticality.C0.isMoreCriticalThan(null));
     }
 
     @Test

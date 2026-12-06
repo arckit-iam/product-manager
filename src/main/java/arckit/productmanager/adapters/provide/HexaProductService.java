@@ -17,6 +17,7 @@ import arckit.productmanager.domain.exception.InvalidAccountException;
 import arckit.productmanager.domain.exception.NotFoundException;
 import arckit.productmanager.domain.exception.UnidentifiedException;
 import arckit.productmanager.domain.exception.UniqueProductNameConstraintViolationException;
+import arckit.productmanager.domain.model.Criticality;
 import arckit.productmanager.domain.model.Product;
 import arckit.productmanager.domain.model.Profile;
 import arckit.productmanager.domain.model.Ressource;
@@ -210,6 +211,14 @@ public class HexaProductService implements ProfileApplicaManager {
                 scheduleEnd(productName, profile);
             }
         }
+        profileProvider.save(profile, productName);
+        return productWithProfiles(productName);
+    }
+
+    @Override
+    public Product updateProfileCriticality(String productName, String profileName, Criticality criticality) {
+        Profile profile = loadProfile(productName, profileName);
+        profile.setCriticality(criticality);
         profileProvider.save(profile, productName);
         return productWithProfiles(productName);
     }
